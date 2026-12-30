@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HLFt — บันทึก FT8 / FT4</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230a1019'/%3E%3Cpath d='M10 40h8l5-18 8 30 7-24 5 12h11' fill='none' stroke='%232f8cff' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Thai:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#04070e;--pn:#0a1019;--rs:#0f1826;--ln:#1a2c49;--tx:#e9f1fb;--mu:#8ea6c8;--ac:#2f8cff;--onac:#021227;--amb:#ffb454;--ok:#4ade80;--bad:#ff8b8b}
+:root[data-theme="light"]{color-scheme:light;--bg:#ecf1f9;--pn:#ffffff;--rs:#f1f5fb;--ln:#d3deef;--tx:#0a1424;--mu:#51698c;--ac:#1d63e8;--onac:#ffffff;--ok:#15803d;--amb:#b45309;--bad:#b42318}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.55 "IBM Plex Sans Thai",system-ui,sans-serif;height:100dvh;display:flex;flex-direction:column;overflow:hidden}
+header{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:14px;padding:10px clamp(12px,2vw,32px);border-bottom:1px solid var(--ln);background:var(--pn)}
+.brand{display:flex;align-items:center;gap:10px}
+.logo{width:40px;height:40px;border-radius:10px;box-shadow:0 0 0 1px var(--ln)}
+h1{font-size:18px;font-weight:600;margin:0;line-height:1.2}
+.sub{font-size:12.5px;color:var(--mu)}
+h2{font-size:15px;font-weight:600;margin:0}
+#utc{font:500 13px "IBM Plex Mono",monospace;color:var(--amb);margin-left:auto}
+.chip{font:500 12.5px "IBM Plex Mono",monospace;border-radius:999px;padding:3px 12px;border:1px solid var(--ln);background:var(--rs);color:var(--mu);white-space:nowrap}
+.chip.ok{background:#12341f;border-color:#1f5a35;color:var(--ok)}
+.chip.warn{background:#3a2a0f;border-color:#6b4a14;color:var(--amb)}
+:root[data-theme="light"] .chip.ok{background:#dcf5e5;border-color:#9bd3b0}
+:root[data-theme="light"] .chip.warn{background:#fdecd0;border-color:#e3b66a}
+main{flex:1;min-height:0;width:100%;max-width:2200px;margin:0 auto;padding:12px clamp(12px,1.5vw,24px) 14px}
+.cols{display:grid;gap:14px;grid-template-columns:minmax(0,1fr);height:100%;min-height:0}
+@media (min-width:900px){.cols{grid-template-columns:minmax(320px,390px) minmax(0,1fr)}.cols>.pn{min-height:0;overflow:auto}}
+.pn{background:var(--pn);border:1px solid var(--ln);border-radius:16px;padding:16px;display:grid;gap:10px;align-content:start;grid-auto-rows:max-content}
+.pn>h2:not(:first-child){margin-top:4px;padding-top:12px;border-top:1px solid var(--ln)}
+label{display:grid;gap:4px;font-size:13px;color:var(--mu)}
+input,select{background:var(--rs);border:1px solid var(--ln);border-radius:10px;padding:8px 10px;width:100%;color:var(--tx);font:inherit}
+input.up{text-transform:uppercase}
+button{font:inherit;color:var(--tx);background:var(--rs);border:1px solid var(--ln);border-radius:10px;padding:7px 14px;cursor:pointer;transition:border-color .15s}
+button:hover{border-color:var(--ac)}button:active{transform:translateY(1px)}
+button.pri{background:linear-gradient(180deg,color-mix(in srgb,var(--ac) 78%,#fff),var(--ac));color:var(--onac);border-color:var(--ac);font-weight:600}
+button.sm{padding:3px 10px;font-size:12.5px;border-radius:8px}
+:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.mu{color:var(--mu);font-size:13px}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.seg{display:inline-flex;gap:2px;padding:3px;background:var(--rs);border:1px solid var(--ln);border-radius:12px}
+.seg button{border:0;background:transparent;padding:5px 14px;border-radius:9px}
+.seg button.on{background:linear-gradient(180deg,color-mix(in srgb,var(--ac) 78%,#fff),var(--ac));color:var(--onac);font-weight:600}
+code{display:block;white-space:pre-wrap;word-break:break-all;background:var(--bg);border:1px solid var(--ln);border-radius:10px;padding:8px 10px;font:12.5px/1.5 "IBM Plex Mono",monospace;color:var(--tx)}
+#drop{border:1.5px dashed var(--ln);border-radius:12px;padding:12px;text-align:center;color:var(--mu);font-size:13px}
+#drop.over{border-color:var(--ac);color:var(--tx);background:var(--rs)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.st{background:var(--rs);border:1px solid var(--ln);border-radius:12px;padding:8px 10px}
+.st b{display:block;font:600 20px "IBM Plex Mono",monospace}
+.st span{font-size:12px;color:var(--mu)}
+.bars{display:grid;gap:4px}
+.bar{display:grid;grid-template-columns:42px 1fr 34px;gap:8px;align-items:center;font:12.5px "IBM Plex Mono",monospace;color:var(--mu)}
+.bar i{display:block;height:8px;border-radius:4px;background:var(--ac);min-width:2px}
+.bar em{font-style:normal;text-align:right;color:var(--tx)}
+#wb{padding:8px 12px;background:var(--rs);border:1px solid var(--ln);border-radius:10px;color:var(--mu);font-size:13.5px;min-height:40px}
+#wb.has{color:var(--tx)}#wb b.n{color:var(--ok)}#wb b.y{color:var(--amb)}
+/* right: table */
+.right{display:flex;flex-direction:column;min-height:0;gap:10px}
+.tb{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center}
+.tb input[type=search]{width:230px}.tb select{width:auto}
+#cnt{margin-left:auto;font-size:13px;color:var(--mu)}
+.tw{flex:1;min-height:200px;overflow:auto;border:1px solid var(--ln);border-radius:12px;background:var(--pn)}
+table{border-collapse:collapse;width:100%;min-width:860px;font-size:13.5px}
+th{position:sticky;top:0;background:var(--rs);text-align:left;font-size:12px;font-weight:600;padding:7px 8px;border-bottom:1px solid var(--ln);white-space:nowrap}
+td{padding:4px 8px;border-bottom:1px solid var(--ln);white-space:nowrap}
+tbody tr:nth-child(even){background:color-mix(in srgb,var(--rs) 55%,transparent)}
+td.m{font-family:"IBM Plex Mono",monospace}
+td.call{font:600 14px "IBM Plex Mono",monospace;color:var(--ok)}
+tr.flash td{background:color-mix(in srgb,var(--ac) 28%,transparent)}
+.tag{display:inline-block;font:600 10.5px "IBM Plex Mono",monospace;padding:1px 6px;border-radius:6px;margin-left:6px;vertical-align:middle}
+.tag.new{background:var(--ac);color:var(--onac)}
+.tag.grid{background:#0d3b3a;color:#2dd4bf}
+.tag.dup{background:#3a2a0f;color:var(--amb)}
+.tag.demo{background:var(--rs);color:var(--mu);border:1px solid var(--ln)}
+td input{background:transparent;border-color:transparent;padding:2px 6px;border-radius:6px;font:13px "IBM Plex Mono",monospace;width:200px}
+td input:hover,td input:focus{background:var(--rs);border-color:var(--ln)}
+td button.x{border-color:transparent;background:transparent;color:var(--mu);padding:0 6px;font-size:16px}
+.empty{padding:36px 20px;text-align:center;color:var(--mu)}
+#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ac);color:var(--onac);padding:9px 18px;border-radius:12px;font-weight:600;box-shadow:0 8px 30px #0008;display:none;z-index:9;max-width:90vw}
+@media (max-width:899px){body{height:auto;overflow:auto;display:block}.cols{height:auto}.tw{min-height:320px}}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#0a1019"/><path d="M10 40h8l5-18 8 30 7-24 5 12h11" fill="none" stroke="#2f8cff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <div><h1>HLFt</h1><div class="sub">บันทึก FT8 / FT4 จาก WSJT-X</div></div>
+  </div>
+  <span class="chip" id="link">ยังไม่เชื่อมไฟล์</span>
+  <span id="utc">--:--:--Z</span>
+  <button class="sm" id="bTheme" aria-label="สลับธีมสว่าง/มืด">☀/☾</button>
+</header>
+
+<main>
+<div class="cols">
+  <section class="pn" aria-label="ตั้งค่าและสรุป">
+    <h2>เชื่อมกับ WSJT-X</h2>
+    <div class="row">
+      <button class="pri" id="bPick">เลือกไฟล์ wsjtx_log.adi</button>
+      <button id="bImp">นำเข้าไฟล์ ADIF…</button>
+      <input type="file" id="fIn" accept=".adi,.adif,.txt" multiple hidden>
+    </div>
+    <div class="mu" id="fsaNote"></div>
+    <div class="mu">เลือกไฟล์ครั้งเดียว แล้วหน้านี้จะตรวจไฟล์ทุก 3 วินาที QSO ใหม่ที่ WSJT-X บันทึกจะขึ้นเอง ในหน้าต่างเลือกไฟล์ของ Mac กด <b>⌘ ⇧ G</b> แล้ววางที่อยู่นี้:</div>
+    <code id="path">~/Library/Application Support/WSJT-X/</code>
+    <div id="drop">หรือลากไฟล์ .adi มาวางตรงนี้ · หรือวางข้อความ ADIF ด้วย ⌘V</div>
+
+    <h2>สถานีของฉัน</h2>
+    <div class="g2">
+      <label>Callsign<input class="up" id="iCall" maxlength="12" autocomplete="off"></label>
+      <label>Locator<input class="up" id="iGrid" maxlength="6" autocomplete="off"></label>
+    </div>
+    <div class="mu" id="cfgMsg"></div>
+    <div class="row"><button class="sm" id="bGps">ใช้ตำแหน่งปัจจุบัน</button><input id="iLL" placeholder="หรือวาง lat, lon" autocomplete="off" aria-label="พิกัด lat, lon" style="flex:1;min-width:130px"></div>
+    <div class="mu" id="gridMsg"></div>
+
+    <h2>เคยติดต่อสถานีนี้ไหม</h2>
+    <input class="up" id="iWb" placeholder="พิมพ์ callsign" autocomplete="off" maxlength="14">
+    <div id="wb">พิมพ์ callsign เพื่อดูประวัติการติดต่อ</div>
+
+    <h2>สรุป</h2>
+    <div class="stats" id="stats"></div>
+    <div class="bars" id="bars"></div>
+
+    <h2>ส่งออก</h2>
+    <div class="row">
+      <button id="bAdi">ADIF</button>
+      <button id="bCsv">CSV</button>
+      <span class="mu">ตามตัวกรองที่เลือกอยู่</span>
+    </div>
+    <div class="row">
+      <button class="sm" id="bDemo">โหลดข้อมูลตัวอย่าง</button>
+      <button class="sm" id="bNoDemo" hidden>ลบข้อมูลตัวอย่าง</button>
+    </div>
+  </section>
+
+  <section class="right" aria-label="รายการ QSO">
+    <div class="tb">
+      <input type="search" id="q" class="up" placeholder="ค้นหา callsign / grid" autocomplete="off">
+      <select id="fBand" aria-label="ย่านความถี่"><option value="">ทุกย่าน</option></select>
+      <div class="seg" id="fMode"><button data-m="" class="on">ทั้งหมด</button><button data-m="FT8">FT8</button><button data-m="FT4">FT4</button></div>
+      <select id="fDay" aria-label="ช่วงเวลา"><option value="">ทั้งหมด</option><option value="1">วันนี้ (UTC)</option><option value="7">7 วันล่าสุด</option><option value="30">30 วันล่าสุด</option></select>
+      <span id="cnt"></span>
+    </div>
+    <div class="tw" id="tw">
+      <table>
+        <thead><tr><th>เวลา UTC</th><th>Callsign</th><th>ย่าน</th><th>โหมด</th><th>ความถี่ MHz</th><th>ส่ง</th><th>รับ</th><th>Grid</th><th>ระยะ km</th><th>หมายเหตุ</th><th></th></tr></thead>
+        <tbody id="tbody"></tbody>
+      </table>
+      <div class="empty" id="empty" hidden></div>
+    </div>
+    <div class="row" id="moreRow" hidden><button id="bMore">แสดงเพิ่ม</button><span class="mu" id="moreTxt"></span></div>
+  </section>
+</div>
+</main>
+<div id="toast" role="status"></div>
+
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const pad=(n,w=2)=>String(n).padStart(w,'0');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* ---------- storage ---------- */
+let cfg={call:'E25YNH',grid:'OK02LT',theme:''};
+try{Object.assign(cfg,JSON.parse(localStorage.getItem('hlft.cfg')||'{}'))}catch(e){}
+let log=[];try{log=JSON.parse(localStorage.getItem('hlft.log')||'[]')}catch(e){}
+let tomb=new Set();try{tomb=new Set(JSON.parse(localStorage.getItem('hlft.del')||'[]'))}catch(e){}
+const save=()=>{try{localStorage.setItem('hlft.log',JSON.stringify(log));localStorage.setItem('hlft.del',JSON.stringify([...tomb]));localStorage.setItem('hlft.cfg',JSON.stringify(cfg))}catch(e){toast('เก็บข้อมูลไม่ได้: พื้นที่เบราว์เซอร์เต็ม ให้ส่งออก ADIF ไว้ก่อน')}};
+
+/* ---------- ADIF ---------- */
+function parseAdif(text){
+  const out=[];let i=text.search(/<eoh>/i);i=i<0?0:i+5;
+  let cur={},has=false;const re=/<([A-Za-z0-9_]+)(?::(\d+))?(?::[A-Za-z])?>/g;re.lastIndex=i;let m;
+  while((m=re.exec(text))){
+    const name=m[1].toUpperCase();
+    if(name==='EOR'){if(has)out.push(cur);cur={};has=false;continue}
+    if(name==='EOH'){cur={};has=false;continue}
+    const len=m[2]?+m[2]:0;const v=text.substr(re.lastIndex,len);re.lastIndex+=len;cur[name]=v;has=true;
+  }
+  return out;
+}
+function bandFromMHz(f){const b=[[1.8,2,'160m'],[3.5,4,'80m'],[5.3,5.5,'60m'],[7,7.3,'40m'],[10.1,10.15,'30m'],[14,14.35,'20m'],[18.068,18.168,'17m'],[21,21.45,'15m'],[24.89,24.99,'12m'],[28,29.7,'10m'],[50,54,'6m'],[144,148,'2m'],[430,440,'70cm']];for(const[x,y,n]of b)if(f>=x&&f<=y)return n;return''}
+function norm(f){
+  const d=(f.QSO_DATE||'').replace(/\D/g,''),t0=(f.TIME_ON||'').replace(/\D/g,'');
+  if(d.length!==8||!f.CALL)return null;
+  const t=(t0+'000000').slice(0,6);
+  const ms=Date.UTC(+d.slice(0,4),+d.slice(4,6)-1,+d.slice(6,8),+t.slice(0,2),+t.slice(2,4),+t.slice(4,6));
+  if(isNaN(ms))return null;
+  const mode=(f.SUBMODE||f.MODE||'').toUpperCase();
+  const freq=parseFloat(f.FREQ)||0;
+  const band=(f.BAND||bandFromMHz(freq)||'').toLowerCase();
+  const call=f.CALL.trim().toUpperCase();
+  const key=[call,d,t.slice(0,4),band,mode].join('|');
+  return{id:key,t:ms,call,band,mode,freq,rs:f.RST_SENT||'',rr:f.RST_RCVD||'',grid:(f.GRIDSQUARE||'').toUpperCase(),f};
+}
+function addRecords(list,src){
+  const have=new Set(log.map(r=>r.id));let added=0,dup=0,skip=0,fresh=[];
+  for(const f of list){
+    const r=norm(f);if(!r){skip++;continue}
+    if(have.has(r.id)||tomb.has(r.id)){dup++;continue}
+    have.add(r.id);log.push(r);fresh.push(r);added++;
+  }
+  if(added){log.sort((a,b)=>a.t-b.t);save()}
+  return{added,dup,skip,fresh};
+}
+function adifField(k,v){return`<${k}:${v.length}>${v}`}
+function toAdif(rows){
+  let s='HLFt ADIF export\n'+adifField('ADIF_VER','3.1.4')+' '+adifField('PROGRAMID','HLFt')+' '+adifField('CREATED_TIMESTAMP',new Date().toISOString().replace(/[-:T]/g,'').slice(0,14))+' <EOH>\n\n';
+  for(const r of rows){
+    const f=Object.assign({},r.f);
+    for(const[k,v]of Object.entries(f)){
+      if(v==='')continue;
+      if(/[^\x20-\x7e]/.test(v)){if(k==='COMMENT')s+=adifField('COMMENT_INTL',v)+' ';else s+=adifField(k,v.replace(/[^\x20-\x7e]/g,'?'))+' '}
+      else s+=adifField(k,v)+' ';
+    }
+    s+='<EOR>\n';
+  }
+  return s;
+}
+const csvCell=v=>{v=String(v??'');return/[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
+function toCsv(rows){
+  const h=['date_utc','time_utc','call','band','mode','freq_mhz','rst_sent','rst_rcvd','grid','km','comment'];
+  const L=[h.join(',')];
+  for(const r of rows){const d=new Date(r.t);
+    L.push([d.toISOString().slice(0,10),d.toISOString().slice(11,19),r.call,r.band,r.mode,r.freq?r.freq.toFixed(6):'',r.rs,r.rr,r.grid,distTo(r.grid)??'',r.f.COMMENT||''].map(csvCell).join(','))}
+  return'\uFEFF'+L.join('\n')+'\n';
+}
+
+/* ---------- locator / distance ---------- */
+function gridToLL(g){g=(g||'').toUpperCase();if(!/^[A-R]{2}[0-9]{2}([A-X]{2})?$/.test(g))return null;const A=65;
+  let lon=(g.charCodeAt(0)-A)*20-180+(+g[2])*2,lat=(g.charCodeAt(1)-A)*10-90+(+g[3]);
+  if(g.length>=6){lon+=(g.charCodeAt(4)-A)/12+1/24;lat+=(g.charCodeAt(5)-A)/24+1/48}else{lon+=1;lat+=.5}
+  return[lat,lon]}
+function distTo(g){const a=gridToLL(cfg.grid),b=gridToLL(g);if(!a||!b)return null;const k=Math.PI/180,R=6371;
+  const h=Math.sin((b[0]-a[0])*k/2)**2+Math.cos(a[0]*k)*Math.cos(b[0]*k)*Math.sin((b[1]-a[1])*k/2)**2;return Math.round(2*R*Math.asin(Math.sqrt(h)))}
+
+function llToGrid(lat,lon){
+  if(!(lat>=-90&&lat<=90&&lon>=-180&&lon<=180))return'';
+  lon+=180;lat+=90;if(lat>=180)lat=179.999999;
+  const L='ABCDEFGHIJKLMNOPQRSTUVWX';let g='';
+  g+=L[Math.floor(lon/20)]+L[Math.floor(lat/10)];lon%=20;lat%=10;
+  g+=Math.floor(lon/2)+''+Math.floor(lat);lon%=2;lat%=1;
+  g+=L[Math.floor(lon*12)]+L[Math.floor(lat*24)];return g;
+}
+function applyGrid(g,msg){$('iGrid').value=g;setCfg();$('gridMsg').textContent=msg}
+$('bGps').onclick=()=>{
+  const m=$('gridMsg');
+  if(!navigator.geolocation){m.textContent='เบราว์เซอร์นี้ไม่รองรับการขอตำแหน่ง';return}
+  m.textContent='กำลังขอตำแหน่ง… (กด “อนุญาต” ในกรอบของเบราว์เซอร์)';
+  navigator.geolocation.getCurrentPosition(p=>{
+    const g=llToGrid(p.coords.latitude,p.coords.longitude),a=Math.round(p.coords.accuracy);
+    applyGrid(g,`ได้ ${g} · พิกัด ${p.coords.latitude.toFixed(4)}, ${p.coords.longitude.toFixed(4)} · คลาดเคลื่อน ±${a} m`+(a>1000?' (ไม่แม่นพอ: เครื่องที่ไม่มี GPS ใช้ตำแหน่งจากเครือข่าย ให้เทียบกับค่าที่รู้อยู่แล้ว)':a>300?' (ถ้าอยู่ใกล้ขอบช่อง locator ให้ตรวจซ้ำ)':''));
+  },e=>{m.textContent=e.code===1?'ไม่ได้รับอนุญาตให้ใช้ตำแหน่ง (เปิดสิทธิ์ที่ไอคอนใกล้แถบที่อยู่ หรือใช้ช่องวางพิกัดแทน)':'หาตำแหน่งไม่ได้ ลองใหม่หรือใช้ช่องวางพิกัด'},{enableHighAccuracy:true,timeout:20000,maximumAge:60000});
+};
+$('iLL').onchange=e=>{
+  const m=e.target.value.match(/(-?\d+(?:\.\d+)?)\s*[,\s]\s*(-?\d+(?:\.\d+)?)/),o=$('gridMsg');
+  if(!m){o.textContent='รูปแบบ: 12.9300, 100.8800';return}
+  const g=llToGrid(+m[1],+m[2]);if(!g){o.textContent='พิกัดอยู่นอกช่วง (lat −90..90, lon −180..180)';return}
+  applyGrid(g,`ได้ ${g} จากพิกัดที่วาง`);
+};
+function myGridHint(){
+  const r=log.filter(x=>x.f.MY_GRIDSQUARE&&!x.demo).sort((a,b)=>b.t-a.t)[0],m=$('gridMsg');
+  if(!r||m.dataset.k==='busy')return;const g=r.f.MY_GRIDSQUARE.toUpperCase();
+  if(g&&g!==cfg.grid&&gridToLL(g)&&!m.textContent){m.innerHTML=`WSJT-X บันทึกว่า Locator ของคุณคือ <b>${esc(g)}</b> <button class="sm" id="bUseMy">ใช้ค่านี้</button>`;$('bUseMy').onclick=()=>applyGrid(g,`ใช้ ${g} ตามที่ WSJT-X บันทึก`)}
+}
+
+/* ---------- view ---------- */
+const F={q:'',band:'',mode:'',day:''};let shown=200;let flashId=null;
+const BANDS=['160m','80m','60m','40m','30m','20m','17m','15m','12m','10m','6m','2m','70cm'];
+const modeKey=m=>m==='FT8'||m==='FT4'?m:'';
+function filtered(){
+  const now=Date.now(),utcDay=Math.floor(now/864e5)*864e5;
+  const days=+F.day||0;
+  return log.filter(r=>{
+    if(F.band&&r.band!==F.band)return false;
+    if(F.mode&&r.mode!==F.mode)return false;
+    if(days===1&&r.t<utcDay)return false;
+    if(days>1&&r.t<now-days*864e5)return false;
+    if(F.q&&!(r.call.includes(F.q)||r.grid.startsWith(F.q)))return false;
+    return true;
+  });
+}
+function marks(){ /* NEW call / NEW grid / duplicate same UTC day+band+mode, in time order */
+  const calls=new Set(),grids=new Set(),day=new Set(),m=new Map();
+  for(const r of log){
+    const g4=r.grid.slice(0,4),dk=r.call+'|'+Math.floor(r.t/864e5)+'|'+r.band+'|'+r.mode;
+    m.set(r.id,{newCall:!calls.has(r.call),newGrid:!!g4&&!grids.has(g4),dup:day.has(dk)});
+    calls.add(r.call);if(g4)grids.add(g4);day.add(dk);
+  }
+  return m;
+}
+function render(){
+  const mk=marks(),rows=filtered().slice().sort((a,b)=>b.t-a.t),all=rows.length;
+  const part=rows.slice(0,shown);
+  $('tbody').innerHTML=part.map(r=>{
+    const d=new Date(r.t).toISOString(),x=mk.get(r.id)||{};
+    const km=distTo(r.grid);
+    return`<tr data-id="${esc(r.id)}"${r.id===flashId?' class="flash"':''}>
+<td class="m">${d.slice(0,10)} ${d.slice(11,16)}</td>
+<td class="call">${esc(r.call)}${x.newCall?'<span class="tag new">NEW</span>':''}${x.newGrid?'<span class="tag grid">GRID</span>':''}${x.dup?'<span class="tag dup">ซ้ำ</span>':''}${r.demo?'<span class="tag demo">ตัวอย่าง</span>':''}</td>
+<td class="m">${esc(r.band)}</td><td class="m">${esc(r.mode)}</td><td class="m">${r.freq?r.freq.toFixed(3):''}</td>
+<td class="m">${esc(r.rs)}</td><td class="m">${esc(r.rr)}</td><td class="m">${esc(r.grid)}</td><td class="m">${km==null?'':km}</td>
+<td><input data-c="${esc(r.id)}" value="${esc(r.f.COMMENT||'')}" placeholder="–" maxlength="80" aria-label="หมายเหตุ ${esc(r.call)}"></td>
+<td><button class="x" data-x="${esc(r.id)}" title="ลบรายการนี้" aria-label="ลบ ${esc(r.call)}">×</button></td></tr>`}).join('');
+  $('cnt').textContent=all===log.length?`${all} รายการ`:`${all} จาก ${log.length} รายการ`;
+  const em=$('empty');em.hidden=part.length>0;
+  em.innerHTML=log.length?'ไม่มีรายการตามตัวกรองนี้':'ยังไม่มี QSO<br><span class="mu">กด “เลือกไฟล์ wsjtx_log.adi” ทางซ้าย หรือ “โหลดข้อมูลตัวอย่าง” เพื่อดูหน้าตา</span>';
+  $('moreRow').hidden=all<=shown;$('moreTxt').textContent=`แสดง ${part.length} จาก ${all}`;
+  stats();wb();myGridHint();
+  $('bNoDemo').hidden=!log.some(r=>r.demo);
+  const bs=[...new Set(log.map(r=>r.band).filter(Boolean))].sort((a,b)=>BANDS.indexOf(a)-BANDS.indexOf(b));
+  const sel=$('fBand'),cur=sel.value;sel.innerHTML='<option value="">ทุกย่าน</option>'+bs.map(b=>`<option>${esc(b)}</option>`).join('');sel.value=bs.includes(cur)?cur:'';
+}
+function stats(){
+  const calls=new Set(log.map(r=>r.call)),grids=new Set(log.map(r=>r.grid.slice(0,4)).filter(Boolean));
+  const utcDay=Math.floor(Date.now()/864e5)*864e5;
+  const n=(m)=>log.filter(r=>r.mode===m).length;
+  const box=(v,l)=>`<div class="st"><b>${v}</b><span>${l}</span></div>`;
+  $('stats').innerHTML=box(log.length,'QSO ทั้งหมด')+box(calls.size,'สถานีไม่ซ้ำ')+box(grids.size,'Grid (4 ตัว)')+box(log.filter(r=>r.t>=utcDay).length,'วันนี้ UTC')+box(n('FT8'),'FT8')+box(n('FT4'),'FT4');
+  const by={};for(const r of log)if(r.band)by[r.band]=(by[r.band]||0)+1;
+  const keys=Object.keys(by).sort((a,b)=>BANDS.indexOf(a)-BANDS.indexOf(b)),mx=Math.max(1,...Object.values(by));
+  $('bars').innerHTML=keys.map(k=>`<div class="bar"><span>${esc(k)}</span><i style="width:${Math.max(2,by[k]/mx*100)}%"></i><em>${by[k]}</em></div>`).join('');
+}
+function wb(){
+  const c=$('iWb').value.trim().toUpperCase(),e=$('wb');
+  if(!c){e.className='';e.textContent='พิมพ์ callsign เพื่อดูประวัติการติดต่อ';return}
+  const hit=log.filter(r=>r.call===c).sort((a,b)=>b.t-a.t);
+  if(hit.length){e.className='has';e.innerHTML=`<b class="y">เคยติดต่อแล้ว ${hit.length} ครั้ง</b><br>`+hit.slice(0,5).map(r=>`${new Date(r.t).toISOString().slice(0,16).replace('T',' ')}Z · ${esc(r.band)} ${esc(r.mode)}`).join('<br>')+(hit.length>5?'<br>…':'')}
+  else{const p=log.filter(r=>r.call.startsWith(c)).length;e.className='has';e.innerHTML='<b class="n">ยังไม่เคยติดต่อ</b>'+(p?`<br><span class="mu">มี ${p} รายการที่ขึ้นต้นด้วย ${esc(c)}</span>`:'')}
+}
+let toastT;function toast(t){const e=$('toast');e.textContent=t;e.style.display='block';clearTimeout(toastT);toastT=setTimeout(()=>e.style.display='none',5000)}
+
+/* ---------- events ---------- */
+$('q').oninput=e=>{F.q=e.target.value.trim().toUpperCase();shown=200;render()};
+$('fBand').onchange=e=>{F.band=e.target.value;shown=200;render()};
+$('fDay').onchange=e=>{F.day=e.target.value;shown=200;render()};
+$('fMode').onclick=e=>{const b=e.target.closest('button');if(!b)return;F.mode=b.dataset.m;[...$('fMode').children].forEach(x=>x.classList.toggle('on',x===b));shown=200;render()};
+$('bMore').onclick=()=>{shown+=300;render()};
+$('iWb').oninput=wb;
+$('tbody').addEventListener('change',e=>{const id=e.target.dataset.c;if(!id)return;const r=log.find(x=>x.id===id);if(r){r.f.COMMENT=e.target.value.trim();if(!r.f.COMMENT)delete r.f.COMMENT;save()}});
+$('tbody').addEventListener('click',e=>{const id=e.target.dataset.x;if(!id)return;const r=log.find(x=>x.id===id);if(!r)return;
+  if(!confirm(`ลบ ${r.call} (${new Date(r.t).toISOString().slice(0,16).replace('T',' ')}Z) ออกจากหน้านี้?\nไฟล์ของ WSJT-X ไม่ถูกแตะ และรายการนี้จะไม่ถูกนำเข้าซ้ำอีก`))return;
+  log=log.filter(x=>x.id!==id);if(!r.demo)tomb.add(id);save();render()});
+function setCfg(){
+  const c=$('iCall').value.trim().toUpperCase(),g=$('iGrid').value.trim().toUpperCase(),m=$('cfgMsg');
+  if(c&&!/^[A-Z0-9/]{3,12}$/.test(c)){m.textContent='Callsign ใช้ได้เฉพาะ A–Z 0–9 และ /';return}
+  if(g&&!/^[A-R]{2}[0-9]{2}([A-X]{2})?$/.test(g)){m.textContent='ตัวอย่าง Locator: OK02 หรือ OK02LT';return}
+  m.textContent='';cfg.call=c;cfg.grid=g;save();render();
+}
+$('iCall').oninput=setCfg;$('iGrid').oninput=setCfg;
+function setTheme(t){cfg.theme=t;document.documentElement.dataset.theme=t;save()}
+$('bTheme').onclick=()=>setTheme(cfg.theme==='light'?'':'light');
+function download(name,text,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
+const stamp=()=>new Date().toISOString().slice(0,10).replace(/-/g,'');
+$('bAdi').onclick=()=>{const r=filtered().sort((a,b)=>a.t-b.t);if(!r.length){toast('ไม่มีรายการให้ส่งออก');return}download(`HLFt_${stamp()}.adi`,toAdif(r),'text/plain');toast(`ส่งออก ADIF ${r.length} รายการ`)};
+$('bCsv').onclick=()=>{const r=filtered().sort((a,b)=>a.t-b.t);if(!r.length){toast('ไม่มีรายการให้ส่งออก');return}download(`HLFt_${stamp()}.csv`,toCsv(r),'text/csv');toast(`ส่งออก CSV ${r.length} รายการ`)};
+
+/* ---------- import (file / drop / paste) ---------- */
+function importText(text,label){
+  const r=addRecords(parseAdif(text),'import');
+  toast(r.added?`นำเข้า ${r.added} รายการ${r.dup?` · ซ้ำ ${r.dup}`:''}${r.skip?` · ข้าม ${r.skip}`:''}`:(r.dup?`ไม่มีรายการใหม่ (ซ้ำ ${r.dup})`:'ไม่พบ QSO ใน '+label));
+  render();return r;
+}
+$('bImp').onclick=()=>$('fIn').click();
+$('fIn').onchange=async e=>{for(const f of e.target.files)importText(await f.text(),f.name);e.target.value=''};
+const dz=$('drop');
+['dragenter','dragover'].forEach(n=>document.addEventListener(n,e=>{e.preventDefault();dz.classList.add('over')}));
+['dragleave','drop'].forEach(n=>document.addEventListener(n,e=>{e.preventDefault();dz.classList.remove('over')}));
+document.addEventListener('drop',async e=>{for(const f of e.dataTransfer.files)importText(await f.text(),f.name)});
+document.addEventListener('paste',e=>{if(/INPUT|TEXTAREA/.test((document.activeElement||{}).tagName))return;const t=e.clipboardData.getData('text');if(/<eor>/i.test(t)){e.preventDefault();importText(t,'ข้อความที่วาง')}});
+
+/* ---------- live link to wsjtx_log.adi (Chrome / Edge) ---------- */
+const FSA=typeof window.showOpenFilePicker==='function';
+let fh=null,lastMod=-1,lastSize=-1,linkState='none',lastSync=0;
+function idb(){return new Promise((ok,no)=>{const q=indexedDB.open('hlft',1);q.onupgradeneeded=()=>q.result.createObjectStore('kv');q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)})}
+async function idbGet(k){try{const d=await idb();return await new Promise(ok=>{const q=d.transaction('kv').objectStore('kv').get(k);q.onsuccess=()=>ok(q.result);q.onerror=()=>ok(null)})}catch(e){return null}}
+async function idbSet(k,v){try{const d=await idb();await new Promise(ok=>{const t=d.transaction('kv','readwrite');t.objectStore('kv').put(v,k);t.oncomplete=ok;t.onerror=ok})}catch(e){}}
+function showLink(){
+  const c=$('link'),b=$('bPick');
+  if(!FSA){c.className='chip';c.textContent='ใช้ปุ่ม “นำเข้าไฟล์”';b.disabled=true;return}
+  if(linkState==='ok'){c.className='chip ok';c.textContent='● เชื่อมไฟล์แล้ว · '+(fh?fh.name:'')+' · ตรวจล่าสุด '+new Date(lastSync).toISOString().slice(11,19)+'Z';b.textContent='เปลี่ยนไฟล์'}
+  else if(linkState==='need'){c.className='chip warn';c.textContent='○ กดเพื่อเชื่อมไฟล์ต่อ';b.textContent='เชื่อมไฟล์ต่อ (ต้องกดทุกครั้งที่เปิดหน้านี้)'}
+  else if(linkState==='err'){c.className='chip warn';c.textContent='○ อ่านไฟล์ไม่ได้';b.textContent='เลือกไฟล์ wsjtx_log.adi'}
+  else{c.className='chip';c.textContent='ยังไม่เชื่อมไฟล์';b.textContent='เลือกไฟล์ wsjtx_log.adi'}
+}
+async function syncFile(force){
+  if(!fh)return;
+  try{
+    if((await fh.queryPermission({mode:'read'}))!=='granted'){linkState='need';showLink();return}
+    const f=await fh.getFile();lastSync=Date.now();
+    if(force||f.lastModified!==lastMod||f.size!==lastSize){
+      lastMod=f.lastModified;lastSize=f.size;
+      const r=addRecords(parseAdif(await f.text()),'file');
+      if(r.added){
+        const last=r.fresh[r.fresh.length-1];flashId=last.id;shown=Math.max(shown,200);
+        toast(r.added===1?`QSO ใหม่: ${last.call} · ${last.band} ${last.mode}`:`QSO ใหม่ ${r.added} รายการ`);
+        setTimeout(()=>{flashId=null;render()},6000);
+      }else if(force)toast(`อ่านไฟล์แล้ว ไม่มีรายการใหม่ (ซ้ำ ${r.dup})`);
+      render();
+    }
+    linkState='ok';showLink();
+  }catch(e){linkState='err';showLink()}
+}
+$('bPick').onclick=async()=>{
+  if(!FSA)return;
+  try{
+    if(fh&&linkState==='need'){if((await fh.requestPermission({mode:'read'}))==='granted'){linkState='ok';await syncFile(true)}return}
+    const[h]=await showOpenFilePicker({multiple:false,types:[{description:'ADIF log',accept:{'text/plain':['.adi','.adif']}}]});
+    fh=h;await idbSet('fh',h);lastMod=-1;lastSize=-1;linkState='ok';await syncFile(true);
+  }catch(e){if(e&&e.name!=='AbortError')toast('เลือกไฟล์ไม่สำเร็จ')}
+};
+async function initLink(){
+  $('fsaNote').textContent=FSA?'':'เบราว์เซอร์นี้ไม่รองรับการเชื่อมไฟล์อัตโนมัติ (ใช้ Chrome หรือ Edge) ตอนนี้ใช้ปุ่ม “นำเข้าไฟล์ ADIF” แทนได้';
+  if(FSA){const h=await idbGet('fh');if(h){fh=h;await syncFile(true)}setInterval(()=>syncFile(false),3000)}
+  showLink();
+}
+
+/* ---------- demo data ---------- */
+$('bDemo').onclick=()=>{
+  const base=Date.UTC(2026,11,29,9,0,0);const mk=(i,call,grid,band,mode,mhz,rs,rr)=>{const d=new Date(base+i*7.5*60e3).toISOString();
+    return{CALL:call,GRIDSQUARE:grid,MODE:mode==='FT4'?'MFSK':'FT8',SUBMODE:mode==='FT4'?'FT4':'',RST_SENT:rs,RST_RCVD:rr,QSO_DATE:d.slice(0,10).replace(/-/g,''),TIME_ON:d.slice(11,19).replace(/:/g,''),BAND:band,FREQ:mhz,STATION_CALLSIGN:cfg.call,MY_GRIDSQUARE:cfg.grid}};
+  const L=[mk(0,'JA1ABC','PM95','20m','FT8','14.075','-12','-08'),mk(1,'VK2XYZ','QF56','20m','FT8','14.075','-18','-15'),mk(2,'HS0ZZZ','OK03','40m','FT8','7.075','-05','-03'),mk(3,'DU1AAA','PK04','20m','FT4','14.080','-10','-11'),
+    mk(4,'BG7XXX','OM88','17m','FT8','18.101','-14','-09'),mk(5,'ZL1BBB','RF73','20m','FT8','14.075','-20','-17'),mk(6,'JA1ABC','PM95','17m','FT8','18.101','-09','-06'),mk(7,'4X1CCC','KM72','20m','FT8','14.075','-22','-19'),
+    mk(8,'W6DDD','CM87','20m','FT8','14.075','-24','-21'),mk(9,'VU2EEE','MK83','15m','FT8','21.075','-13','-10'),mk(10,'HS0ZZZ','OK03','40m','FT8','7.075','-04','-02'),mk(11,'9V1FFF','OJ11','20m','FT4','14.080','-08','-07')];
+  const r=addRecords(L,'demo');log.forEach(x=>{if(L.some(f=>norm(f)&&norm(f).id===x.id))x.demo=true});save();toast(`โหลดตัวอย่าง ${r.added} รายการ`);render();
+};
+$('bNoDemo').onclick=()=>{log=log.filter(r=>!r.demo);save();render();toast('ลบข้อมูลตัวอย่างแล้ว')};
+
+/* ---------- start ---------- */
+const tick=()=>{$('utc').textContent=new Date().toISOString().slice(0,19).replace('T',' ')+'Z';if(linkState==='ok')showLink()};tick();setInterval(tick,1000);
+document.documentElement.dataset.theme=cfg.theme||'';
+$('iCall').value=cfg.call;$('iGrid').value=cfg.grid;
+render();initLink();
+window.__ft={get log(){return log},addRecords,parseAdif,toAdif,toCsv,distTo,norm,syncFile,get state(){return linkState}};
+</script>
+</body>
+</html>
