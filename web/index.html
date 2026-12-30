@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HAMFT LOG</title>
+<style>
+:root{--bg:#04070e;--pn:#0a1019;--rs:#0f1826;--ln:#1a2c49;--tx:#e9f1fb;--mu:#8ea6c8;--ac:#2f8cff;--onac:#021227;--amb:#ffb454;--ok:#4ade80;--bad:#ff8b8b}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;background:var(--bg);color:var(--tx)}
+body{font:13px/1.4 "IBM Plex Sans",Inter,system-ui,-apple-system,sans-serif;display:flex;flex-direction:column}
+.mono,td,.chip,.btab{font-family:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;padding:8px 14px;background:var(--pn);border-bottom:1px solid var(--ln)}
+.logo{font-weight:600;font-size:15px;letter-spacing:.5px;margin-right:6px}
+.logo small{color:var(--mu);font-weight:500;font-size:11px;margin-left:6px;letter-spacing:0}
+.chip{font-size:12px;padding:3px 10px;border-radius:999px;border:1px solid var(--ln);background:var(--rs);color:var(--mu);white-space:nowrap}
+.chip.ok{color:var(--ok);border-color:#1f5a35}.chip.bad{color:var(--bad);border-color:#6b2a2a}.chip.amb{color:var(--amb);border-color:#6b4a14}
+.chip b{color:var(--tx);font-weight:600}
+.sp{flex:1}
+input,button{font:inherit;color:inherit}
+input[type=search]{background:var(--rs);border:1px solid var(--ln);border-radius:8px;padding:4px 9px;width:160px}
+button{background:var(--rs);border:1px solid var(--ln);border-radius:8px;padding:4px 11px;cursor:pointer}
+button:hover{border-color:var(--ac)}
+/* band tabs */
+#tabs{display:flex;flex-wrap:wrap;gap:6px;padding:8px 14px 0}
+.btab{--c:#8ea6c8;font-size:12px;padding:4px 11px;border-radius:9px;border:1px solid color-mix(in srgb,var(--c) 45%,transparent);background:color-mix(in srgb,var(--c) 12%,var(--rs));color:var(--c);cursor:pointer;font-weight:600}
+.btab i{font-style:normal;color:var(--tx);font-weight:500;margin-left:7px;opacity:.85}
+.btab.on{background:var(--c);color:#04070e;border-color:var(--c)}
+.btab.on i{color:#04070e}
+#sum{padding:6px 16px 0;color:var(--mu);font-size:12px;min-height:24px}
+#sum b{color:var(--tx)}
+main{flex:1;min-height:0;overflow:auto;padding:4px 14px 14px}
+table{width:100%;border-collapse:collapse;font-size:12.5px}
+th{position:sticky;top:0;background:var(--bg);text-align:left;font:600 10.5px "IBM Plex Sans",system-ui,sans-serif;color:var(--mu);letter-spacing:.6px;padding:6px 8px;border-bottom:1px solid var(--ln)}
+td{padding:5px 8px;border-bottom:1px solid #111d31;white-space:nowrap}
+td.call{color:var(--tx);font-weight:700}
+td.note{white-space:normal;color:var(--mu);font-family:inherit}
+td.dim{color:var(--mu)}
+td.cty{font-family:inherit}
+td.cty small{color:var(--mu);margin-left:6px;font:10.5px "IBM Plex Mono",ui-monospace,Menlo,monospace}
+tr.r td:first-child{border-left:3px solid var(--c)}
+tr.new1 td{background:color-mix(in srgb,var(--c) 16%,transparent)}
+.bchip{--c:#8ea6c8;display:inline-block;min-width:44px;text-align:center;font-weight:700;font-size:11.5px;padding:1px 7px;border-radius:6px;color:var(--c);background:color-mix(in srgb,var(--c) 16%,transparent);border:1px solid color-mix(in srgb,var(--c) 45%,transparent)}
+.tag{font:600 9.5px "IBM Plex Mono",ui-monospace,Menlo,monospace;padding:1px 5px;border-radius:5px;margin-left:6px;background:var(--ac);color:var(--onac)}
+.rep{font:10.5px "IBM Plex Mono",ui-monospace,Menlo,monospace;color:var(--mu);margin-left:5px}
+.empty{max-width:540px;margin:44px auto;color:var(--mu);line-height:1.7;text-align:center}
+.empty b{color:var(--tx)}.empty code{background:var(--rs);border:1px solid var(--ln);border-radius:6px;padding:1px 6px;color:var(--tx);font-family:"IBM Plex Mono",ui-monospace,Menlo,monospace}
+.chk{width:15px;height:15px;accent-color:#2f8cff;cursor:pointer;vertical-align:middle}
+td.ck{width:26px;padding-right:0}
+tr.sel td{background:color-mix(in srgb,var(--bad) 13%,transparent)}
+button.danger{border-color:#6b2a2a;color:var(--bad)}button.danger:hover{background:#3a1717;border-color:var(--bad)}
+#toast{position:fixed;left:50%;bottom:34px;transform:translateX(-50%);background:var(--pn);border:1px solid var(--ln);border-radius:10px;padding:8px 14px;display:none;gap:14px;align-items:center;box-shadow:0 8px 30px #000a;z-index:9}
+#toast.on{display:flex}
+footer{padding:6px 14px;border-top:1px solid var(--ln);color:var(--mu);font-size:11px;display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 14px}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">HAMFT<small>WSJT-X LOG</small></div>
+  <span class="chip" id="cConn">waiting for WSJT-X…</span>
+  <span class="chip" id="cRadio" style="display:none"></span>
+  <span class="chip" id="cDx" style="display:none"></span>
+  <div class="sp"></div>
+  <span class="chip">today <b id="nToday">0</b></span>
+  <span class="chip">total <b id="nTotal">0</b></span>
+  <span class="chip">calls <b id="nCalls">0</b></span>
+  <span class="chip">countries <b id="nCty">0</b></span>
+  <input type="search" id="q" placeholder="search call / country / grid">
+  <button id="del" class="danger" style="display:none">Delete selected (0)</button>
+  <button id="exp">Export ADIF</button>
+</header>
+<div id="tabs"></div>
+<div id="sum"></div>
+<div id="toast"><span id="tmsg"></span><button id="undo">Undo</button></div>
+<main><div id="body"></div></main>
+<footer><span id="fLog">--</span><span id="fPorts">--</span><span id="fVer">--</span></footer>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+/* band colours (the same set is used for tabs, band chips and the stripe at the left of each row) */
+const BC={'160m':'#c084fc','80m':'#818cf8','60m':'#60a5fa','40m':'#22d3ee','30m':'#2dd4bf','20m':'#4ade80','17m':'#a3e635','15m':'#facc15','12m':'#fb923c','10m':'#f87171','6m':'#f472b6','2m':'#fda4af','70cm':'#cbd5e1'};
+const bc=b=>BC[b]||'#8ea6c8';
+let S=null,off=0,flash=null,band='';
+const SEL=new Set();let shown=[];           // band='' means ALL
+$('exp').onclick=()=>{location.href='/api/export.adi'+(band?'?band='+encodeURIComponent(band):'')};
+$('q').oninput=draw;
+const post=(u,d)=>fetch(u,{method:'POST',headers:{'Content-Type':'application/json','X-Hamft':'1'},body:JSON.stringify(d||{})}).then(r=>r.json()).catch(()=>({}));
+let tt=null;
+function toast(msg,undo){$('tmsg').textContent=msg;$('undo').style.display=undo?'':'none';$('toast').classList.add('on');clearTimeout(tt);tt=setTimeout(()=>$('toast').classList.remove('on'),undo?15000:3500)}
+$('del').onclick=async()=>{
+  const ids=[...SEL];if(!ids.length)return;
+  const names=S.rows.filter(r=>SEL.has(r.id)).slice(0,6).map(r=>r.call+' '+r.band).join(', ');
+  if(!confirm('Delete '+ids.length+' QSO'+(ids.length>1?'s':'')+'?\n'+names+(ids.length>6?' ...':'')+'\n\nA copy is kept in ~/.hamft/deleted.adi, and you can Undo right after.'))return;
+  const r=await post('/api/delete',{ids});SEL.clear();await refresh();toast('Deleted '+(r.deleted||0)+' QSO'+((r.deleted||0)>1?'s':''),true)};
+$('undo').onclick=async()=>{const r=await post('/api/undo');await refresh();toast('Restored '+(r.restored||0)+' QSO(s)',false)};
+$('body').onchange=e=>{
+  const c=e.target;if(!c.classList.contains('chk'))return;
+  if(c.id==='all'){shown.forEach(i=>c.checked?SEL.add(i):SEL.delete(i))}
+  else{c.checked?SEL.add(c.dataset.id):SEL.delete(c.dataset.id)}
+  draw()};
+$('tabs').onclick=e=>{const b=e.target.closest('.btab');if(b){band=b.dataset.b;draw()}};
+
+function conn(){
+  const c=$('cConn'),u=S.udp,ps=S.pstat||{},p1=ps[S.ports[0]]||{},p2=ps[S.ports[1]]||{},now=Date.now()+off;
+  const set=(cls,txt,tip)=>{c.className='chip '+cls;c.textContent=txt;c.title=tip||''};
+  if(String(p1.state||'').startsWith('error'))
+    return set('bad','UDP '+S.ports[0]+' busy','Another program is using this port, or it is blocked: '+p1.state);
+  if(!p1.packets){
+    if(p2.packets) return set('amb','log only · no status on '+S.ports[0],
+      'QSOs arrive on port '+S.ports[1]+' but nothing arrives on '+S.ports[0]+'. In WSJT-X Settings > Reporting set UDP Server to 127.0.0.1 and port '+S.ports[0]+'. Another program (GridTracker, JTAlert...) may be holding that port.');
+    return set('amb','waiting for WSJT-X…','Nothing received yet. WSJT-X: Settings > Reporting > UDP Server 127.0.0.1 : '+S.ports[0]);
+  }
+  const age=Math.round((now-p1.last)/1000);
+  if(age>120) return set('amb','no packets on '+S.ports[0]+' for '+Math.round(age/60)+' min','Is WSJT-X still running?');
+  set('ok','WSJT-X connected','last packet '+age+' s ago');
+}
+function draw(){
+  if(!S)return;
+  conn();
+  const st=S.udp.status,r=$('cRadio'),d=$('cDx');
+  if(st){r.style.display='';r.style.color=bc(st.band);r.style.borderColor=bc(st.band)+'88';r.innerHTML=`<b style="color:${bc(st.band)}">${esc(st.band||'--')}</b> ${esc(st.mode)} · ${(+st.dial).toFixed(3)} MHz`}
+  else r.style.display='none';
+  if(st&&st.dx){d.style.display='';d.className='chip amb';d.innerHTML='working <b>'+esc(st.dx)+'</b>'+(st.dx_grid?' '+esc(st.dx_grid):'')}
+  else d.style.display='none';
+  $('nToday').textContent=S.today;$('nTotal').textContent=S.total;$('nCalls').textContent=S.calls;$('nCty').textContent=S.countries;
+  // band tabs
+  if(band&&!S.bands.some(x=>x.band===band))band='';
+  $('tabs').innerHTML=S.bands.length?`<button class="btab ${band?'':'on'}" data-b="">ALL<i>${S.total}</i></button>`+
+    S.bands.map(x=>`<button class="btab ${band===x.band?'on':''}" data-b="${esc(x.band)}" style="--c:${bc(x.band)}">${esc(x.band)}<i>${x.qso}</i></button>`).join(''):'';
+  const bi=S.bands.find(x=>x.band===band);
+  $('sum').innerHTML=bi?`<b style="color:${bc(band)}">${esc(band)}</b> · <b>${bi.qso}</b> QSO · <b>${bi.calls}</b> calls · <b>${bi.countries}</b> countries &nbsp;·&nbsp; saved as ${esc(S.band_dir)}/${esc(band)}.adi`:
+    (S.bands.length?`<b>All bands</b> · <b>${S.total}</b> QSO · <b>${S.calls}</b> calls · <b>${S.countries}</b> countries`:'');
+  $('exp').textContent='Export ADIF'+(band?' ('+band+')':'');
+  $('fLog').textContent='Saved in '+S.log_file+(S.my_grid?'  ·  your locator '+S.my_grid:'');
+  $('fPorts').textContent=S.ports.map(p=>{const x=(S.pstat||{})[p]||{};return 'UDP '+p+': '+(String(x.state||'?').startsWith('error')?'ERROR':(x.state||'?'))+' · '+(x.packets||0)+' pkts'}).join('   ');
+  $('fVer').textContent=S.version+(S.cty?'':' · cty.dat missing (no country)');
+  const q=$('q').value.trim().toUpperCase();
+  const rows=S.rows.filter(r=>(!band||r.band===band)&&(!q||[r.call,r.grid,r.band,r.mode,r.note,r.country].join(' ').toUpperCase().includes(q)));
+  if(!S.rows.length){
+    $('body').innerHTML=`<div class="empty"><b>No QSOs yet.</b><br>In WSJT-X open <b>Settings → Reporting</b> and set<br><b>UDP Server</b> <code>127.0.0.1</code> &nbsp; <b>port</b> <code>${S.ports[0]}</code>.<br>Every QSO you log in WSJT-X (after RR73 / 73) appears here by itself.<br>Tip: tick “Prompt me to log QSO” or “Autolog” in the same window.</div>`;return}
+  if(!rows.length){$('del').style.display=SEL.size?'':'none';$('body').innerHTML='<div class="empty">No match.</div>';return}
+  shown=rows.slice(0,400).map(r=>r.id);
+  const allOn=shown.length>0&&shown.every(i=>SEL.has(i));
+  [...SEL].forEach(i=>{if(!S.rows.some(r=>r.id===i))SEL.delete(i)});
+  $('del').style.display=SEL.size?'':'none';$('del').textContent='Delete selected ('+SEL.size+')';
+  $('body').innerHTML='<table><thead><tr><th class="ck"><input type="checkbox" class="chk" id="all"'+(allOn?' checked':'')+'></th><th>DATE (UTC)</th><th>TIME</th><th>CALL</th><th>BAND</th><th>MODE</th><th>SENT</th><th>RCVD</th><th>GRID</th><th>KM</th><th>COUNTRY</th><th>NOTE</th></tr></thead><tbody>'+
+   rows.slice(0,400).map(r=>{const t=new Date(r.t).toISOString(),c=bc(r.band),on=SEL.has(r.id);
+    return `<tr class="r ${flash===r.id?'new1':''} ${on?'sel':''}" style="--c:${c}"><td class="ck"><input type="checkbox" class="chk" data-id="${esc(r.id)}" ${on?'checked':''}></td><td class="dim">${t.slice(0,10)}</td><td class="dim">${t.slice(11,16)}</td><td class="call">${esc(r.call)}${r.new?'<span class="tag">NEW</span>':''}${r.n>1?'<span class="rep">×'+r.n+'</span>':''}</td><td><span class="bchip" style="--c:${c}">${esc(r.band)}</span></td><td>${esc(r.mode)}</td><td>${esc(r.rs)}</td><td>${esc(r.rr)}</td><td>${esc(r.grid)}</td><td class="dim">${r.km==null?'':r.km}</td><td class="cty">${esc(r.country)}${r.cont?'<small>'+esc(r.cont)+'</small>':''}</td><td class="note">${esc(r.note)}</td></tr>`}).join('')+'</tbody></table>';
+}
+async function refresh(){
+  const r=await fetch('/api/state').then(r=>r.json()).catch(()=>null);if(!r)return;
+  S=r;off=r.now-Date.now();draw();
+}
+refresh().then(()=>{
+  const es=new EventSource('/events');
+  es.addEventListener('qso',e=>{flash=JSON.parse(e.data).id;refresh();setTimeout(()=>{flash=null;draw()},15000)});
+  es.addEventListener('status',e=>{if(S){S.udp.status=JSON.parse(e.data);refresh()}});
+  setInterval(refresh,10000);
+});
+</script>
+</body>
+</html>
