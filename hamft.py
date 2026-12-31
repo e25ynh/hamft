@@ -5,10 +5,10 @@ WSJT-X sends a "Logged ADIF" UDP message when you log a QSO (after RR73 / 73).  
 UDP 2237 (and 2338 for the raw ADIF broadcast), stores each QSO in ~/.hamft/log.adi and shows the log
 on a small web page: http://127.0.0.1:8737      Standard library only - no pip install needed.
 """
-import argparse, datetime, json, math, os, queue, re, socket, struct, sys, threading, time
+import argparse, datetime, json, math, os, queue, re, socket, struct, sys, threading, time, webbrowser
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 
-VERSION = "hamft 0.4 (log only)"
+VERSION = "hamft 0.5 (log only)"
 HERE = os.path.dirname(os.path.abspath(__file__))
 WEB = os.path.join(HERE, "web")
 DATA = os.path.expanduser("~/.hamft")
@@ -545,11 +545,27 @@ def main():
     ap.add_argument("--udp-port", type=int, default=2237, help="WSJT-X UDP Server port")
     ap.add_argument("--adif-port", type=int, default=2338, help="WSJT-X 'logged ADIF' broadcast port")
     ap.add_argument("--grid", help="your locator for distances (default: taken from WSJT-X)")
+    ap.add_argument("--no-browser", action="store_true", help="do not open the web page automatically")
     args = ap.parse_args()
+    page = f"http://{'127.0.0.1' if args.host == '0.0.0.0' else args.host}:{args.port}/"
     app = App(args)
+    try:
+        srv = ThreadingHTTPServer((args.host, args.port), make_handler(app))
+    except OSError:
+        # port busy: most likely hamft itself is already running -> just show the page
+        try:
+            import urllib.request
+            urllib.request.urlopen(page + "api/state", timeout=2).read(1)
+            print(f"hamft is already running: {page}")
+            if not args.no_browser:
+                webbrowser.open(page)
+            return
+        except Exception:
+            sys.exit(f"web port {args.port} is used by another program (use --port to pick another)")
     threading.Thread(target=udp_loop, args=(app, args.udp_port, "wsjtx"), daemon=True).start()
     threading.Thread(target=udp_loop, args=(app, args.adif_port, "adif"), daemon=True).start()
-    srv = ThreadingHTTPServer((args.host, args.port), make_handler(app))
+    if not args.no_browser:
+        threading.Timer(0.8, lambda: webbrowser.open(page)).start()
     print(f"{VERSION}\n  web page : http://{'127.0.0.1' if args.host == '0.0.0.0' else args.host}:{args.port}\n"
           f"  WSJT-X UDP: {args.udp_port} (status + logged QSO), {args.adif_port} (logged ADIF)\n  log file : {LOG_FILE}\n  per band : {BAND_DIR}\n  Ctrl+C to stop")
     try:
